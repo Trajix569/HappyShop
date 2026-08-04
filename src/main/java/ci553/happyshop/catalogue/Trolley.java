@@ -6,7 +6,6 @@ import java.util.TreeMap;
 
 public class Trolley {
     private final Map<String, Product> products = new TreeMap<>();
-       @return
 
     public boolean add(Product product) {
         if (product == null) {

@@ -5,9 +5,9 @@ import java.io.IOException;
 public class PickerController {
     public PickerModel pickerModel;
 
-    public void doProgressing() throws IOException {
-        pickerModel.doProgressing();
-    }
+public boolean doProgressing() throws IOException {
+    return pickerModel.doProgressing();
+}
     public void doCollected() throws IOException {
         pickerModel.doCollected();
     }
