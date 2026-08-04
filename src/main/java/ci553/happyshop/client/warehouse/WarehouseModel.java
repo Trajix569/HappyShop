@@ -4,6 +4,7 @@ import ci553.happyshop.catalogue.Product;
 import ci553.happyshop.storageAccess.DatabaseRW;
 import ci553.happyshop.storageAccess.DerbyRW;
 import ci553.happyshop.storageAccess.ImageFileManager;
+import ci553.happyshop.utility.InputValidator;
 import ci553.happyshop.utility.StorageLocation;
 
 import java.io.IOException;
@@ -16,14 +17,14 @@ import java.util.ArrayList;
 
 public class WarehouseModel {
     public WarehouseView view;
-    public DatabaseRW databaseRW; //Interface type, not specific implementation
-                         //Benefits: Flexibility: Easily change the database implementation.
+    public DatabaseRW databaseRW; 
+                         
 
-    private ArrayList<Product> productList = new ArrayList<>(); // search results fetched from the database
-    private Product theSelectedPro; // the product selected from the ListView before the user edits or deletes
+    private ArrayList<Product> productList = new ArrayList<>(); 
+    private Product theSelectedPro; 
     private String theNewProId;
 
-    //information used to update editProduct child in WarehouseView
+    
     String displayIdEdit="";
     String displayPriceEdit="";
     String displayStockEdit="";
@@ -32,9 +33,9 @@ public class WarehouseModel {
 
     public HistoryWindow historyWindow;
     public AlertSimulator alertSimulator;
-    private String displayInputErrorMsg =""; //error message showing in the alertSimulator
-    private ArrayList<String> displayManageHistory = new ArrayList<>();// Manage Product history
-                                                               //shows in the HistoryWindow
+    private String displayInputErrorMsg =""; 
+    private ArrayList<String> displayManageHistory = new ArrayList<>(); 
+                                                               
     private enum ManageProductType{
         Edited,
         Deleted,
@@ -42,33 +43,34 @@ public class WarehouseModel {
     }
 
     private enum UpdateForAction{
-        //actions in Search Page
-        BtnSearch,  //actually its updating the Observable ProductList
+        
+        BtnSearch,  
         BtnEdit,
         BtnDelete,
 
-        //actions in Editing an existing product page
-        BtnChangeStockBy, // Refers to both "+" and "−" buttons for changing stock
+        
+        BtnChangeStockBy, 
         BtnSummitEdit,
         BtnCancelEdit,
 
-        // actions in Adding a new product to stock page
+        
         BtnCancelNew,
         BtnSummitNew,
 
-        //show user input error message in alertSimulator
+        
         ShowInputErrorMsg
     }
 
     void doSearch() throws SQLException {
         String keyword = view.tfSearchKeyword.getText().trim();
-        if (!keyword.equals("")) {
-            productList = databaseRW.searchProduct(keyword);
-        }
-        else{
+        if (keyword.isEmpty()) {
             productList.clear();
-            System.out.println("please type product ID or name to search");
+            displayInputErrorMsg = "Enter a product ID or name before searching.";
+            updateView(UpdateForAction.BtnSearch);
+            updateView(UpdateForAction.ShowInputErrorMsg);
+            return;
         }
+        productList = databaseRW.searchProduct(keyword);
         updateView(UpdateForAction.BtnSearch);
     }
 
@@ -77,13 +79,13 @@ public class WarehouseModel {
         Product pro  = view.obrLvProducts.getSelectionModel().getSelectedItem();
         if (pro != null ) {
             theSelectedPro = pro;
-            productList.remove(theSelectedPro); //remove the product from product List
+            productList.remove(theSelectedPro); 
 
-            //update databse: delete the product from database
+            
             databaseRW.deleteProduct(theSelectedPro.getProductId());
 
-            //delete the image from imageFolder "images/"
-            String imageName = theSelectedPro.getProductImageName(); //eg 0011.jpg;
+            
+            String imageName = theSelectedPro.getProductImageName(); 
             ImageFileManager.deleteImageFile(StorageLocation.imageFolder, imageName);
 
             updateView(UpdateForAction.BtnDelete);
@@ -106,7 +108,7 @@ public class WarehouseModel {
 
             String relativeImageUri = StorageLocation.imageFolder + theSelectedPro.getProductImageName();
             Path imageFullPath = Paths.get(relativeImageUri).toAbsolutePath();
-            displayImageUrlEdit = imageFullPath.toUri().toString();//build the full path Uri
+            displayImageUrlEdit = imageFullPath.toUri().toString(); 
 
             System.out.println("get new pro image name: " + displayImageUrlEdit);
             updateView(UpdateForAction.BtnEdit);
@@ -140,17 +142,17 @@ public class WarehouseModel {
         System.out.println("ok edit is called");
         if(theSelectedPro!=null) {
             String id=theSelectedPro.getProductId();
-            System.out.println("theSelectedPro " + id); //debug purpose
+            System.out.println("theSelectedPro " + id); 
             String imageName = theSelectedPro.getProductImageName();
 
             String textPrice =view.tfPriceEdit.getText().trim();
             String textStock =view.tfStockEdit.getText().trim();
             String description = view.taDescriptionEdit.getText().trim();
 
-            if(view.isUserSelectedImageEdit == true){  //if the user changed image
-                ImageFileManager.deleteImageFile(StorageLocation.imageFolder, imageName); //delete the old image
-                //copy the user selected image to project image folder
-                //we use productId as image name, but we need to get its extension from the user selected image
+            if(view.isUserSelectedImageEdit == true){  
+                ImageFileManager.deleteImageFile(StorageLocation.imageFolder, imageName); 
+                
+                
                 String newImageNameWithExtension = ImageFileManager.copyFileToDestination(view.userSelectedImageUriEdit, StorageLocation.imageFolder,id);
                 imageName = newImageNameWithExtension;
             }
@@ -161,7 +163,7 @@ public class WarehouseModel {
             else{
                 double price = Double.parseDouble(textPrice);
                 int stock= Integer.parseInt(textStock);
-                //update datbase
+                
                 databaseRW.updateProduct(id,description,price,imageName,stock);
 
                 updateView(UpdateForAction.BtnSummitEdit);
@@ -175,65 +177,49 @@ public class WarehouseModel {
 
     void doChangeStockBy(String addOrSub) throws SQLException {
         int oldStock = Integer.parseInt(view.tfStockEdit.getText().trim());
-        int newStock =oldStock;
-        String TextChangeBy = view.tfChangeByEdit.getText().trim();
-        if(!TextChangeBy.isEmpty()){
-            if(validateInputChangeStockBy(TextChangeBy)==false){
-                updateView(UpdateForAction.ShowInputErrorMsg);
-            } else{
-                int changeBy = Integer.parseInt(TextChangeBy);
-                switch(addOrSub){
-                    case "add":
-                        newStock = oldStock + changeBy;
-                        break;
-                    case "sub":
-                        newStock = oldStock - changeBy;
-                        break;
-                }
-                displayStockEdit = String.valueOf (newStock);
-                updateView(UpdateForAction.BtnChangeStockBy);
-            }
+        String textChangeBy = view.tfChangeByEdit.getText().trim();
+        if (!InputValidator.isPositiveInteger(textChangeBy)) {
+            displayInputErrorMsg = "Stock change must be a positive whole number.";
+            updateView(UpdateForAction.ShowInputErrorMsg);
+            return;
         }
-    }
 
-    private  boolean validateInputChangeStockBy(String txChangeBy) throws SQLException {
-        StringBuilder errorMessage = new StringBuilder();
-        // Validate Stock changBy Quantity (must be an integer)
-        try {
-            int changeBy = Integer.parseInt(txChangeBy);
-        } catch (NumberFormatException e) {
-            errorMessage.append("Invalid stock quantity format.\n");
+        int changeBy = Integer.parseInt(textChangeBy);
+        if (addOrSub.equals("sub") && changeBy > oldStock) {
+            displayInputErrorMsg = "Stock cannot be reduced below zero.";
+            updateView(UpdateForAction.ShowInputErrorMsg);
+            return;
         }
-        // Show Alert if there are errors
-        if (errorMessage.length() > 0) {
-            displayInputErrorMsg = errorMessage.toString();
-            return false;
-        }
-        return true;
+
+        int newStock = addOrSub.equals("add")
+                ? oldStock + changeBy
+                : oldStock - changeBy;
+        displayStockEdit = String.valueOf(newStock);
+        updateView(UpdateForAction.BtnChangeStockBy);
     }
 
     private void doSubmitNew() throws SQLException, IOException {
         System.out.println("Adding new Pro in model");
 
-        //all info(input from user) about the new product
+        
         theNewProId = view.tfIdNewPro.getText().trim();
         String textPrice = view.tfPriceNewPro.getText().trim();
         String textStock = view.tfStockNewPro.getText().trim();
         String description = view.taDescriptionNewPro.getText().trim();
-        String iPath = view.imageUriNewPro; //image Path from the imageChooser in View class
+        String iPath = view.imageUriNewPro; 
 
-        //validate input
+        
         if (validateInputNewProChild(theNewProId, textPrice, textStock, description, iPath) ==false) {
             updateView(UpdateForAction.ShowInputErrorMsg);
         } else {
-            //copy the user selected image to project image folder and using productId as image name
-            //and get the image extension from the source image, we write this name to database
+            
+            
             String imageNameWithExtension = ImageFileManager.copyFileToDestination(view.imageUriNewPro, StorageLocation.imageFolder,theNewProId);
             double price = Double.parseDouble(textPrice);
             int stock = Integer.parseInt(textStock);
 
-            //insertNewProduct to databse (String id, String des,double price,String image,int stock)
-            //a record in databse looks like ('0001', '40 inch TV', 269.00,'0001TV.jpg',100)"
+            
+            
             databaseRW.insertNewProduct(theNewProId,description,price,imageNameWithExtension,stock);
             updateView(UpdateForAction.BtnSummitNew);
             theNewProId = null;
@@ -245,43 +231,22 @@ public class WarehouseModel {
 
         StringBuilder errorMessage = new StringBuilder();
 
-        // Validate Price (must be a positive number, and two digitals )
-        try {
-            double price = Double.parseDouble(txPrice);
+        if (!InputValidator.isPositivePrice(txPrice))
+            errorMessage.append("\u2022 Price must be positive with no more than two decimal places.\n");
 
-            // Validate: Ensure at most two decimal places
-            if (!txPrice.matches("^[0-9]+(\\.[0-9]{0,2})?$")) {
-                errorMessage.append("\u2022 Price can have at most two decimal places.\n");
-            }
-
-            if (price <= 0) {
-                errorMessage.append("\u2022 Price must be a positive number.\n");
-            }
-
-        } catch (NumberFormatException e) {
-            errorMessage.append("\u2022 Invalid price format.\n");
-        }
-
-        // Validate if there is unperformed stock changeBy:
+        
         if(!view.tfChangeByEdit.getText().trim().isEmpty()){
             errorMessage.append("\u2022 Change stock by not applied.\n");
         }
 
-        // Validate Stock Quantity (must be a non-negative integer)
-        try {
-            int stock = Integer.parseInt(txStock);
-            if (stock < 0) {
-                errorMessage.append("\u2022 Stock quantity cannot be negative.\n");
-            }
-        } catch (NumberFormatException e) {
-            errorMessage.append("\u2022 Invalid stock quantity format.\n");
-        }
+        if (!InputValidator.isNonNegativeInteger(txStock))
+            errorMessage.append("\u2022 Stock quantity must be a non-negative whole number.\n");
 
-        // Validate Description
+        
         if (description.isEmpty())
             errorMessage.append("\u2022 Product description cannot be empty.");
 
-        // Show Alert if there are errors
+        
         if (errorMessage.length() > 0) {
             displayInputErrorMsg = errorMessage.toString();
             return false;
@@ -293,51 +258,30 @@ public class WarehouseModel {
                                    String description, String imageUri) throws SQLException {
 
         StringBuilder errorMessage = new StringBuilder();
-        // Validate Id (must be exactly 4 digits)
-        if (id == null || !id.matches("\\d{4}"))
+        
+        boolean validProductId = InputValidator.isProductId(id);
+        if (!validProductId)
             errorMessage.append("\u2022 Product ID must be exactly 4 digits.\n");
 
-        //check Id is unique
-        if(!databaseRW.isProIdAvailable(id))
+        
+        if(validProductId && !databaseRW.isProIdAvailable(id))
             errorMessage.append("\u2022 Product ID " + id + " is not available.\n");
 
-        // Validate Price (must be a positive number, and two digitals )
-        try {
-            double price = Double.parseDouble(txPrice);
+        if (!InputValidator.isPositivePrice(txPrice))
+            errorMessage.append("\u2022 Price must be positive with no more than two decimal places.\n");
 
-            // Validate: Ensure at most two decimal places
-            if (!txPrice.matches("^[0-9]+(\\.[0-9]{0,2})?$")) {
-                errorMessage.append("\u2022 Price can have at most two decimal places.\n");
-            }
+        if (!InputValidator.isNonNegativeInteger(txStock))
+            errorMessage.append("\u2022 Stock quantity must be a non-negative whole number.\n");
 
-            if (price <= 0) {
-                errorMessage.append("\u2022 Price must be a positive number.\n");
-            }
-
-        } catch (NumberFormatException e) {
-            errorMessage.append("\u2022 Invalid price format.\n");
-        }
-
-
-        // Validate Stock Quantity (must be a non-negative integer)
-        try {
-            int stock = Integer.parseInt(txStock);
-            if (stock < 0) {
-                errorMessage.append("\u2022 Stock quantity cannot be negative.\n");
-            }
-        } catch (NumberFormatException e) {
-            errorMessage.append("\u2022 Invalid stock quantity format.\n");
-        }
-
-        // Validate Description
+        
         if (description.isEmpty())
             errorMessage.append("\u2022 Product description cannot be empty.\n");
 
-        // Validate Image Path
+        
         if (imageUri == null )
             errorMessage.append("\u2022 An image must be selected.");
 
-        // Show Alert if there are errors
+        
         if (errorMessage.length() > 0) {
             displayInputErrorMsg = errorMessage.toString();
             return false;
@@ -355,37 +299,37 @@ public class WarehouseModel {
                 view.updateEditProductChild(displayIdEdit,displayPriceEdit,displayStockEdit,displayDescriptionEdit,displayImageUrlEdit);
                 break;
             case UpdateForAction.BtnDelete:
-                view.updateObservableProductList(productList); //update search page in view
+                view.updateObservableProductList(productList); 
                 showManageStockHistory(ManageProductType.Deleted);
                 view.resetEditChild();
-                alertSimulator.closeAlertSimulatorWindow();//close AlertSimulatorWindow if exists
+                alertSimulator.closeAlertSimulatorWindow(); 
                 break;
 
             case UpdateForAction.BtnChangeStockBy:
                 view.updateBtnAddSub(displayStockEdit);
-                alertSimulator.closeAlertSimulatorWindow();//close AlertSimulatorWindow if exists
+                alertSimulator.closeAlertSimulatorWindow(); 
                 break;
 
             case UpdateForAction.BtnCancelEdit:
                 view.resetEditChild();
-                alertSimulator.closeAlertSimulatorWindow();//close AlertSimulatorWindow if exists
+                alertSimulator.closeAlertSimulatorWindow(); 
                 break;
 
             case UpdateForAction.BtnSummitEdit:
                 showManageStockHistory(ManageProductType.Edited);
                 view.resetEditChild();
-                alertSimulator.closeAlertSimulatorWindow();//close AlertSimulatorWindow if exists
+                alertSimulator.closeAlertSimulatorWindow(); 
                 break;
 
             case UpdateForAction.BtnCancelNew:
                 view.resetNewProChild();
-                alertSimulator.closeAlertSimulatorWindow();//close AlertSimulatorWindow if exists
+                alertSimulator.closeAlertSimulatorWindow(); 
                 break;
 
             case UpdateForAction.BtnSummitNew:
                 showManageStockHistory(ManageProductType.New );
                 view.resetNewProChild();
-                alertSimulator.closeAlertSimulatorWindow();//close AlertSimulatorWindow if exists
+                alertSimulator.closeAlertSimulatorWindow(); 
                 break;
 
             case UpdateForAction.ShowInputErrorMsg:

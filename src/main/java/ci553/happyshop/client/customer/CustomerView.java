@@ -10,6 +10,7 @@ import javafx.event.ActionEvent;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextArea;
@@ -21,6 +22,14 @@ import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Line;
 import javafx.stage.Stage;
+
+
+
+
+
+
+
+
 
 public class CustomerView  {
     public CustomerController cusController;
@@ -42,7 +51,9 @@ public class CustomerView  {
     private Label lbProductInfo; 
     private TextArea taTrolley; 
     private TextArea taReceipt; 
-   
+
+    
+    
     private Stage viewWindow;
 
     public void start(Stage window) {
@@ -207,11 +218,17 @@ public class CustomerView  {
             }
             cusController.doAction(action);
         }
-        catch(SQLException e){
-            e.printStackTrace();
-        } catch (IOException e) {
-            throw new RuntimeException(e);
+        catch(SQLException | IOException exception){
+            showError("The action could not be completed. Please try again.");
         }
+    }
+
+    private void showError(String message) {
+        Alert alert = new Alert(Alert.AlertType.ERROR);
+        alert.setTitle("HappyShop error");
+        alert.setHeaderText("Unable to complete the action");
+        alert.setContentText(message);
+        alert.showAndWait();
     }
 
 

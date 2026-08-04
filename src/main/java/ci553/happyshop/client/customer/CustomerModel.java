@@ -1,18 +1,19 @@
 package ci553.happyshop.client.customer;
 
-import java.io.IOException;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.sql.SQLException;
-import java.util.ArrayList;
-
 import ci553.happyshop.catalogue.Order;
 import ci553.happyshop.catalogue.Product;
 import ci553.happyshop.catalogue.Trolley;
 import ci553.happyshop.orderManagement.OrderHub;
 import ci553.happyshop.storageAccess.DatabaseRW;
+import ci553.happyshop.utility.InputValidator;
 import ci553.happyshop.utility.ProductListFormatter;
 import ci553.happyshop.utility.StorageLocation;
+
+import java.io.IOException;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.sql.SQLException;
+import java.util.ArrayList;
 
 
 
@@ -31,7 +32,13 @@ public class CustomerModel {
 
     void search() throws SQLException {
         String productId = cusView.tfId.getText().trim();
-        if (!productId.isEmpty()) {
+        if (productId.isEmpty()) {
+            theProduct = null;
+            displayLaSearchResult = "Please enter a product ID";
+        } else if (!InputValidator.isProductId(productId)) {
+            theProduct = null;
+            displayLaSearchResult = "Product ID must be exactly 4 digits";
+        } else {
             theProduct = databaseRW.searchByProductId(productId);
             if (theProduct != null && theProduct.getStockQuantity() > 0) {
                 double unitPrice = theProduct.getUnitPrice();
@@ -50,9 +57,6 @@ public class CustomerModel {
                 theProduct = null;
                 displayLaSearchResult = "No Product was found with ID " + productId;
             }
-        } else {
-            theProduct = null;
-            displayLaSearchResult = "Please type ProductID";
         }
         updateView();
     }
@@ -79,7 +83,11 @@ public class CustomerModel {
     }
 
     void removeFromTrolley() {
-        String productId = cusView.getTrolleyProductId();
+        String productId = getValidTrolleyProductId();
+        if (productId == null) {
+            updateView();
+            return;
+        }
         if (!trolley.remove(productId)) {
             displayLaSearchResult = "Product " + productId + " is not in the trolley";
         }
@@ -88,7 +96,11 @@ public class CustomerModel {
     }
 
     private void changeTrolleyQuantity(String change) {
-        String productId = cusView.getTrolleyProductId();
+        String productId = getValidTrolleyProductId();
+        if (productId == null) {
+            updateView();
+            return;
+        }
         boolean changed = change.equals("increase")
                 ? trolley.increase(productId)
                 : trolley.decrease(productId);
@@ -97,6 +109,15 @@ public class CustomerModel {
         }
         refreshTrolleyDisplay();
         updateView();
+    }
+
+    private String getValidTrolleyProductId() {
+        String productId = cusView.getTrolleyProductId();
+        if (!InputValidator.isProductId(productId)) {
+            displayLaSearchResult = "Enter the 4-digit product ID to change a trolley item";
+            return null;
+        }
+        return productId;
     }
 
     private void refreshTrolleyDisplay() {
