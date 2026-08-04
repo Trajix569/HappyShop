@@ -11,17 +11,17 @@ import javafx.stage.Stage;
 
 import java.io.IOException;
 
-/**
- * The Order Picker window is for staff to prepare customer's order.
- * It contains two root views:
- * 1. vbOrderMapRoot - the default view, displaying available orders awaiting assignment.
- * 2. vbOrderDetailRoot - displayed once a picker is assigned an order, allowing them to view
- *    and prepare the order.
- *
- * The window initially shows the orderMapRoot.
- * Once an order is assigned to a picker,the view switches to orderDetailToot.
- * The view switches to orderMapRoot for the next task after the order is prepared and collected by customer.
- */
+
+
+
+
+
+
+
+
+
+
+
 
 public class PickerView  {
     public PickerController pickerController;
@@ -33,14 +33,14 @@ public class PickerView  {
     private VBox vbOrderMapRoot;
     private VBox vbOrderDetailRoot;
 
-    //Three controllers needs updating when program going on
+    
     private TextArea taOrderMap = new TextArea();
-          // TextArea for displaying a list of orders and their states(orderId → state)
+          
     private TextArea taOrderDetail = new TextArea();
-        // TextArea for displaying detailed information about the selected order after it is assigned to the picker.
+        
     private Label laDetailRootTitle;
-       // Label used as the title for the Order Detail section.
-       // Reminds the picker not to close the window if the order hasn't been collected by the customer.
+       
+       
 
     public void start(Stage window) {
         vbOrderMapRoot = createOrderMapRoot();
@@ -48,13 +48,13 @@ public class PickerView  {
         scene = new Scene(vbOrderMapRoot, WIDTH, HEIGHT);
         window.setScene(scene);
         window.setTitle("🛒 HappyShop Order Picker");
-        WinPosManager.registerWindow(window,WIDTH,HEIGHT); //calculate position x and y for this window
+        WinPosManager.registerWindow(window,WIDTH,HEIGHT); 
         window.show();
 
-        // Set the window close request to prevent closing if the order is not collected
+        
         window.setOnCloseRequest(event -> {
             if (!taOrderDetail.getText().equals("")) {
-                event.consume(); // Prevent window from closing
+                event.consume(); 
                 laDetailRootTitle.setText("Pls complete the order before closing.");
             }
         });
@@ -103,16 +103,17 @@ public class PickerView  {
         Button button = (Button) event.getSource();
         String btnText = button.getText();
         try {
-            // Based on the button's text, performs the appropriate action and switches the displayed root.
+            
             switch (btnText) {
                 case "Progressing":
-                    scene.setRoot(vbOrderDetailRoot); // switch to OrderDetailRoot
-                    pickerController.doProgressing();
+                    if (pickerController.doProgressing()) {
+                        scene.setRoot(vbOrderDetailRoot); 
+                    }
                     break;
 
                 case "Customer Collected":
                     pickerController.doCollected();
-                    scene.setRoot(vbOrderMapRoot); // switch back to orderMapRoot
+                    scene.setRoot(vbOrderMapRoot); 
                     break;
             }
         } catch (IOException e) {
