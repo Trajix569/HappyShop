@@ -14,6 +14,15 @@ public class CustomerController {
             case "Add to Trolley":
                 cusModel.addToTrolley();
                 break;
+            case "+1":
+                cusModel.increaseTrolleyQuantity();
+                break;
+            case "-1":
+                cusModel.decreaseTrolleyQuantity();
+                break;
+            case "Remove":
+                cusModel.removeFromTrolley();
+                break;
             case "Cancel":
                 cusModel.cancel();
                 break;
